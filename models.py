@@ -23,6 +23,15 @@ class Quiz(db.Model):
     questions = db.relationship('Question', backref='quiz', lazy=True, cascade="all, delete-orphan")
     responses = db.relationship('Response', backref='quiz', lazy=True)
 
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'title': self.title,
+            'description': self.description,
+            'is_public': self.is_public,
+            'questions': [q.to_dict() for q in self.questions]
+        }
+
 class Question(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     quiz_id = db.Column(db.Integer, db.ForeignKey('quiz.id'), nullable=False)
@@ -31,11 +40,27 @@ class Question(db.Model):
     points = db.Column(db.Integer, default=1)
     options = db.relationship('Option', backref='question', lazy=True, cascade="all, delete-orphan")
 
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'text': self.text,
+            'type': self.question_type,
+            'points': self.points,
+            'options': [o.to_dict() for o in self.options]
+        }
+
 class Option(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     question_id = db.Column(db.Integer, db.ForeignKey('question.id'), nullable=False)
     text = db.Column(db.String(255), nullable=False)
     is_correct = db.Column(db.Boolean, default=False)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'text': self.text,
+            'is_correct': self.is_correct
+        }
 
 class Response(db.Model):
     id = db.Column(db.Integer, primary_key=True)

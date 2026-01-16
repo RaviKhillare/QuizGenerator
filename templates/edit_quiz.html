@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Quiz - {{ quiz.title }}{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8" x-data="quizBuilder()">
+
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">{{ quiz.title }}</h1>
+            <p class="text-gray-600">{{ quiz.description }}</p>
+        </div>
+        <div class="space-x-2">
+            <a href="{{ url_for('quiz.dashboard') }}"
+                class="text-gray-600 hover:text-gray-900 border px-3 py-2 rounded">Back to Dashboard</a>
+            <button class="bg-indigo-600 text-white px-4 py-2 rounded shadow hover:bg-indigo-700 transition"
+                @click="saveQuiz()">Save Changes</button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Question List (Left/Main) -->
+        <div class="lg:col-span-2 space-y-6">
+            <template x-for="(question, index) in questions" :key="question.id">
+                <div class="bg-white rounded-lg shadow-md p-6 relative border-l-4 border-indigo-500">
+                    <div class="absolute top-4 right-4 flex space-x-2">
+                        <button @click="removeQuestion(index)" class="text-red-500 hover:text-red-700"><i
+                                class="fas fa-trash"></i></button>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-bold text-gray-700 mb-1">Question Text</label>
+                        <input type="text" x-model="question.text"
+                            class="w-full p-2 border rounded focus:border-indigo-500"
+                            placeholder="Enter your question here...">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Type</label>
+                            <select x-model="question.type" class="w-full p-2 border rounded">
+                                <option value="mcq">Multiple Choice</option>
+                                <option value="text">Short Answer</option>
+                                <option value="boolean">True/False</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Points</label>
+                            <input type="number" x-model="question.points" class="w-full p-2 border rounded">
+                        </div>
+                    </div>
+
+                    <!-- Options for MCQ -->
+                    <div x-show="question.type === 'mcq'" class="space-y-2">
+                        <label class="block text-sm font-bold text-gray-700">Options</label>
+                        <template x-for="(option, optIndex) in question.options" :key="optIndex">
+                            <div class="flex items-center space-x-2">
+                                <input type="radio" :name="'correct-' + index" :checked="option.is_correct"
+                                    @change="setCorrectOption(index, optIndex)">
+                                <input type="text" x-model="option.text" class="flex-grow p-2 border rounded text-sm"
+                                    placeholder="Option text">
+                                <button @click="removeOption(index, optIndex)"
+                                    class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+                            </div>
+                        </template>
+                        <button @click="addOption(index)" class="text-indigo-600 text-sm hover:underline mt-2">+ Add
+                            Option</button>
+                    </div>
+                </div>
+            </template>
+
+            <button @click="addQuestion()"
+                class="w-full py-4 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-indigo-500 hover:text-indigo-600 transition text-center font-bold">
+                <i class="fas fa-plus-circle mr-2"></i> Add New Question
+            </button>
+        </div>
+
+        <!-- Sidebar (Settings/Preview) -->
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-lg shadow-md p-6 sticky top-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4">Quiz Stats</h3>
+                <ul class="space-y-2 text-sm text-gray-600">
+                    <li class="flex justify-between"><span>Questions:</span> <span x-text="questions.length"></span>
+                    </li>
+                    <li class="flex justify-between"><span>Total Points:</span> <span x-text="totalPoints"></span></li>
+                </ul>
+                <div class="mt-6 pt-6 border-t">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">Publishing</h3>
+                    <p class="text-xs text-gray-500 mb-4">Once you save, changes are live immediately.</p>
+                    <button
+                        class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded shadow transition">
+                        Save & Preview
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('quizBuilder', () => ({
+            quizId: {{ quiz.id }},
+        questions: {{ quiz.questions | tojson |default([])| safe }} || [],
+        init() {
+        if(this.questions.length === 0) {
+        this.addQuestion();
+    }
+            },
+    addQuestion() {
+        this.questions.push({
+            id: Date.now(), // Temporary ID
+            text: '',
+            type: 'mcq',
+            points: 1,
+            options: [
+                { text: 'Option 1', is_correct: false },
+                { text: 'Option 2', is_correct: false }
+            ]
+        });
+    },
+    removeQuestion(index) {
+        this.questions.splice(index, 1);
+    },
+    addOption(qIndex) {
+        this.questions[qIndex].options.push({ text: 'New Option', is_correct: false });
+    },
+    removeOption(qIndex, oIndex) {
+        this.questions[qIndex].options.splice(oIndex, 1);
+    },
+    setCorrectOption(qIndex, oIndex) {
+        this.questions[qIndex].options.forEach((opt, idx) => {
+            opt.is_correct = (idx === oIndex);
+        });
+    },
+            get totalPoints() {
+        return this.questions.reduce((sum, q) => sum + parseInt(q.points || 0), 0);
+    },
+            async saveQuiz() {
+        // Prepare payload
+        const payload = {
+            questions: this.questions
+        };
+
+        try {
+            const response = await fetch(`/quiz/${this.quizId}/update_questions`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                alert('Quiz saved successfully!');
+            } else {
+                alert('Error saving quiz');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('An error occurred');
+        }
+    }
+        }))
+    })
+</script>
+{% endblock %}

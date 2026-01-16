@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}{{ quiz.title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto bg-white rounded-lg shadow-xl overflow-hidden mt-6">
+    <div class="bg-indigo-600 px-6 py-8 text-white">
+        <h1 class="text-3xl font-bold mb-2">{{ quiz.title }}</h1>
+        <p class="text-indigo-100">{{ quiz.description or '' }}</p>
+        <div class="mt-4 text-sm text-indigo-200">
+            <span><i class="far fa-question-circle mr-1"></i> {{ quiz.questions|length }} Questions</span>
+        </div>
+    </div>
+
+    <div class="px-6 py-8">
+        <form method="POST" action="{{ url_for('quiz.submit_quiz', quiz_id=quiz.id) }}">
+            {% for question in quiz.questions %}
+            <div class="mb-8 p-4 border rounded-lg hover:shadow-sm transition-shadow">
+                <div class="flex items-start mb-4">
+                    <span class="bg-indigo-100 text-indigo-800 font-bold py-1 px-3 rounded-full text-sm mr-3">Q{{
+                        loop.index }}</span>
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-900">{{ question.text }}</h3>
+                        <p class="text-xs text-gray-500 mt-1">{{ question.points }} Points</p>
+                    </div>
+                </div>
+
+                <div class="ml-12 space-y-3">
+                    {% if question.question_type == 'mcq' %}
+                    {% for option in question.options %}
+                    <label
+                        class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                        <input type="radio" name="question-{{ question.id }}" value="{{ option.id }}"
+                            class="form-radio h-5 w-5 text-indigo-600" required>
+                        <span class="ml-3 text-gray-700">{{ option.text }}</span>
+                    </label>
+                    {% endfor %}
+                    {% elif question.question_type == 'text' %}
+                    <textarea name="question-{{ question.id }}" rows="3"
+                        class="w-full p-3 border rounded focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                        placeholder="Type your answer here..."></textarea>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="mt-8 border-t pt-6">
+                <button type="submit"
+                    class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transform transition hover:scale-[1.01] duration-200">
+                    Submit Quiz
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
